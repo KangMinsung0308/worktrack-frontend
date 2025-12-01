@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>근무 관리 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: white;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .container {
+      position: relative;
+      width: 375px;
+      height: 812px;
+      margin: 0 auto;
+      background: white;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      position: absolute;
+      top: 44px;
+      left: 24px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .header-today {
+      font-weight: 600;
+      font-size: 16px;
+      color: black;
+      letter-spacing: -0.4px;
+    }
+
+    .header-separator {
+      font-size: 16px;
+      color: #828282;
+      letter-spacing: -0.4px;
+    }
+
+    .header-date {
+      font-size: 16px;
+      color: #828282;
+      letter-spacing: -0.4px;
+    }
+
+    /* Settings Icon */
+    .settings-icon {
+      position: absolute;
+      right: 31px;
+      top: 56px;
+      width: 21px;
+      height: 26px;
+    }
+
+    /* Graph Container */
+    .graph-wrapper {
+      position: absolute;
+      top: 110px;
+      left: 24px;
+      width: 327px;
+      height: 181px;
+    }
+
+    .graph-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+
+    .bar-wrapper {
+      position: absolute;
+      bottom: 0;
+      height: 100%;
+    }
+
+    .bar {
+      position: absolute;
+      width: 45px;
+      background: #99bdf9;
+      border-radius: 5px;
+      bottom: 30px;
+      height: 0;
+      transform-origin: bottom;
+      max-height: 115px;
+    }
+
+    .bar.animate {
+      animation: growBar 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes growBar {
+      from {
+        height: 0;
+      }
+      to {
+        height: var(--bar-height);
+      }
+    }
+
+    .month-label {
+      position: absolute;
+      bottom: 5px;
+      font-size: 10px;
+      font-weight: 500;
+      text-align: center;
+      color: black;
+      letter-spacing: -0.25px;
+      width: 45px;
+      line-height: 1.5;
+    }
+
+    .hours-label {
+      position: absolute;
+      font-size: 10px;
+      text-align: center;
+      color: #828282;
+      letter-spacing: -0.25px;
+      opacity: 0;
+      white-space: nowrap;
+      line-height: 1.5;
+    }
+
+    .hours-label.show {
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Table Container */
+    .table-background {
+      position: absolute;
+      left: 25px;
+      top: 305px;
+      width: 326px;
+      max-height: 410px;
+    }
+
+    .table-scroll-wrapper {
+      position: absolute;
+      left: 0;
+      top: 50.317px;
+      width: 326px;
+      max-height: 360px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-radius: 0 0 20px 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .table-scroll-wrapper::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .table-scroll-wrapper::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .table-scroll-wrapper::-webkit-scrollbar-thumb {
+      background: #c7c7cc;
+      border-radius: 2px;
+    }
+
+    .table-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+      background: #999;
+    }
+
+    .table-main-bg {
+      position: absolute;
+      left: 0;
+      top: 10.06px;
+      width: 326px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0px 4px 4px 0px rgba(0,0,0,0.25);
+    }
+
+    .table-header-bg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 326px;
+      height: 50.317px;
+      background: #d9d9d9;
+      border-radius: 20px;
+    }
+
+    .table-subheader-bg {
+      position: absolute;
+      left: 0;
+      top: 25.72px;
+      width: 326px;
+      height: 24.6px;
+      background: #d9d9d9;
+    }
+
+    .table-header {
+      position: absolute;
+      top: 18.23px;
+      font-size: 10px;
+      font-weight: 500;
+      text-align: center;
+      color: black;
+      letter-spacing: -0.25px;
+      line-height: 1.5;
+    }
+
+    .table-header-workday { 
+      left: 45px; 
+      transform: translateX(-50%);
+      width: 40px;
+    }
+    
+    .table-header-start { 
+      left: 112.5px; 
+      transform: translateX(-50%);
+      width: 28px;
+    }
+    
+    .table-header-end { 
+      left: 157px; 
+      transform: translateX(-50%);
+      width: 28px;
+    }
+    
+    .table-header-total { 
+      left: 225px; 
+      transform: translateX(-50%);
+      width: 70px;
+    }
+    
+    .table-header-overtime { 
+      left: 292.5px; 
+      transform: translateX(-50%);
+      width: 40px;
+      top: 18.23px;
+    }
+
+    /* Table Rows */
+    .table-rows {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 326px;
+      padding: 0 0 10px 0;
+    }
+
+    .table-row {
+      display: flex;
+      height: 45px;
+      align-items: center;
+      position: relative;
+      background: white;
+    }
+
+    .table-cell {
+      position: absolute;
+      top: 15px;
+      font-size: 10px;
+      text-align: center;
+      color: black;
+      letter-spacing: -0.25px;
+      line-height: 1.5;
+    }
+
+    .cell-date { left: 45px; transform: translateX(-50%); }
+    .cell-start { left: 112.5px; transform: translateX(-50%); }
+    .cell-end { left: 157px; transform: translateX(-50%); }
+    .cell-total { left: 225px; transform: translateX(-50%); }
+    .cell-overtime { left: 292.5px; transform: translateX(-50%); }
+
+    /* Navigation */
+    .nav-container {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 375px;
+      height: 56px;
+    }
+
+    .nav-bg {
+      position: absolute;
+      background: #eeeeee;
+      height: 56px;
+      top: 0;
+    }
+
+    .nav-bg-1 { left: 0; width: 125px; }
+    .nav-bg-2 { left: 125px; width: 125px; }
+    .nav-bg-3 { left: 250px; width: 125px; }
+
+    .nav-button {
+      position: absolute;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .nav-button:hover {
+      opacity: 0.8;
+    }
+
+    .nav-label {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: -0.1px;
+      transition: color 0.2s ease;
+      line-height: 1.5;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .calendar-button {
+      left: 50px;
+      top: 15px;
+      width: 23px;
+      height: 24px;
+    }
+
+    .calendar-label {
+      left: 61.5px;
+      top: 44px;
+      transform: translateX(-50%);
+      color: #c7c7cc;
+    }
+
+    .profile-button {
+      left: 298px;
+      top: 16px;
+      width: 27px;
+      height: 24px;
+    }
+
+    .profile-label {
+      left: 311.5px;
+      top: 44px;
+      transform: translateX(-50%);
+      color: #c7c7cc;
+    }
+
+    .main-button {
+      left: 50%;
+      top: -14px;
+      width: 70px;
+      height: 70px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background-color: #010101;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s ease, background-color 0.2s ease;
+    }
+
+    .main-button:hover {
+      transform: translateX(-50%) scale(1.05);
+    }
+
+    .main-button svg {
+      width: 26px;
+      height: 24px;
+    }
+
+    .main-label {
+      left: 50%;
+      top: 42px;
+      transform: translateX(-50%);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <p class="header-today">TODAY</p>
+      <p class="header-separator">|</p>
+      <p class="header-date" id="currentDate">11.20 (목)</p>
+    </div>
+
+    <!-- Settings Icon -->
+    <div class="settings-icon">
+      <svg width="21" height="26" viewBox="0 0 21 26" fill="none">
+        <path d="M14 0C12.5209 0 11.1417 1.17271 10.7113 2.8218L1.16667 2.81897C0.522317 2.81897 0 3.45041 0 4.22845C0 5.00648 0.522317 5.63793 1.16667 5.63793L10.7113 5.63655C11.2341 7.36317 12.5209 8.4569 14 8.4569C15.4791 8.4569 16.7791 7.36036 17.311 5.62529L19.8333 5.63793C20.4777 5.63793 21 5.00648 21 4.22845C21 3.45041 20.4777 2.81897 19.8333 2.81897H17.3011C16.7393 1.10081 15.4791 0 14 0ZM14 2.81897C14.6444 2.81897 15.1667 3.45041 15.1667 4.22845C15.1667 5.00648 14.6444 5.63793 14 5.63793C13.3556 5.63793 12.8333 5.00648 12.8333 4.22845C12.8333 3.45041 13.3556 2.81897 14 2.81897ZM7 8.4569C5.46233 8.4569 4.17527 9.61269 3.70533 11.2787C3.5413 11.2914 1.16667 11.2759 1.16667 11.2759C0.522317 11.2759 0 11.9073 0 12.6853C0 13.4634 0.522317 14.0948 1.16667 14.0948C1.16667 14.0948 3.56113 14.0652 3.71035 14.0836C4.18028 15.7496 5.46233 16.9138 7 16.9138C8.4791 16.9138 9.74657 15.8186 10.301 14.099L19.8333 14.0948C20.4777 14.0948 21 13.4634 21 12.6853C21 11.9073 20.4777 11.2759 19.8333 11.2759L10.2949 11.2632C9.78355 9.5817 8.4791 8.4569 7 8.4569ZM7 11.2759C7.64435 11.2759 8.16667 11.9073 8.16667 12.6853C8.16667 13.4634 7.64435 14.0948 7 14.0948C6.35565 14.0948 5.83333 13.4634 5.83333 12.6853C5.83333 11.9073 6.35565 11.2759 7 11.2759ZM14 16.9138C12.5209 16.9138 11.1679 18.0907 10.7105 19.7187L1.16667 19.7328C0.522317 19.7328 0 20.3642 0 21.1422C0 21.9203 0.522317 22.5517 1.16667 22.5517L10.6932 22.5531C11.1773 24.2233 12.5209 25.3707 14 25.3707C15.4791 25.3707 16.7544 24.2529 17.3163 22.5531L19.8333 22.5517C20.4777 22.5517 21 21.9203 21 21.1422C21 20.3642 20.4777 19.7328 19.8333 19.7328L17.3056 19.7243C16.802 18.0569 15.4791 16.9138 14 16.9138ZM14 19.7328C14.6444 19.7328 15.1667 20.3642 15.1667 21.1422C15.1667 21.9203 14.6444 22.5517 14 22.5517C13.3556 22.5517 12.8333 21.9203 12.8333 21.1422C12.8333 20.3642 13.3556 19.7328 14 19.7328Z" fill="#828282"/>
+      </svg>
+    </div>
+
+    <!-- Graph -->
+    <div class="graph-wrapper">
+      <div class="graph-container" id="graphContainer"></div>
+    </div>
+
+    <!-- Table Background -->
+    <div class="table-background">
+      <div class="table-main-bg"></div>
+      <div class="table-header-bg"></div>
+      <div class="table-subheader-bg"></div>
+      <div class="table-header table-header-workday">근무일</div>
+      <div class="table-header table-header-start">출근</div>
+      <div class="table-header table-header-end">퇴근</div>
+      <div class="table-header table-header-total">총 근무 시간</div>
+      <div class="table-header table-header-overtime">잔업 시간</div>
+      
+      <!-- Table Rows -->
+      <div class="table-scroll-wrapper">
+        <div class="table-rows" id="tableRows"></div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-container">
+      <div class="nav-bg nav-bg-1"></div>
+      <div class="nav-bg nav-bg-2"></div>
+      <div class="nav-bg nav-bg-3"></div>
+
+      <!-- Calendar Button -->
+      <button class="nav-button calendar-button" id="calendarBtn">
+        <svg width="23" height="24" viewBox="0 0 23 24" fill="none">
+          <path class="nav-icon" d="M6.41745 0C5.71333 0 5.14187 0.565895 5.14187 1.26316C2.32156 1.26316 0 3.528 0 6.31579V8.8421L0.0395505 18.9474C0.0395505 21.7339 2.32412 24 5.14187 24H17.8977C20.7154 24 23 21.7377 23 18.9474L22.9604 8.8421V6.31579C22.9604 3.52295 20.7129 1.26316 17.8977 1.26316C17.8977 0.565895 15.3465 0 14.6411 0C13.9357 0 13.3642 0.565895 13.3642 1.26316H7.69303C7.69303 0.565895 7.12285 0 6.41745 0ZM5.14187 3.78947C5.14187 4.48674 5.71333 5.05263 6.41745 5.05263C7.12285 5.05263 7.69303 4.48674 7.69303 3.78947H15.3465C15.3465 4.48674 15.918 5.05263 16.6221 5.05263C17.3275 5.05263 17.8977 4.48674 17.8977 3.78947C19.297 3.78947 20.4093 4.91116 20.4093 6.31579V7.57895C17.9551 7.57895 5.00538 7.57895 2.55116 7.57895V6.31579C2.55116 4.93011 3.72343 3.78947 5.14187 3.78947ZM2.55116 10.1053C5.00538 10.1053 17.9551 10.1053 20.4093 10.1053L20.4488 18.9474C20.4488 20.3381 19.3072 21.4737 17.8977 21.4737H5.14187C3.73363 21.4737 2.59071 20.3432 2.59071 18.9474L2.55116 10.1053Z" fill="#C7C7CC"/>
+        </svg>
+      </button>
+      <div class="nav-label calendar-label" id="calendarLabel">Calendar</div>
+
+      <!-- Main Button -->
+      <button class="main-button nav-button" id="mainBtn">
+        <svg width="26" height="24" viewBox="0 0 26 24" fill="none">
+          <path d="M11.7 0C8.82817 0 6.5 2.388 6.5 5.33333H5.2C2.32817 5.33333 0 7.72133 0 10.6667V18.6667C0 21.612 2.32817 24 5.2 24H20.8C23.6718 24 26 21.612 26 18.6667V10.6667C26 7.72133 23.6718 5.33333 20.8 5.33333H19.5C19.5 2.388 17.1718 0 14.3 0H11.7ZM11.7 2.66667H14.3C15.736 2.66667 16.9 3.86 16.9 5.33333H9.1C9.1 3.86 10.264 2.66667 11.7 2.66667ZM5.2 8H20.8C22.236 8 23.4 9.19333 23.4 10.6667V11.0413L16.4531 13.416C14.5876 14.0547 11.4124 14.0547 9.54694 13.416L2.6 11.0413V10.6667C2.6 9.19333 3.76402 8 5.2 8ZM2.6 13.8333L8.73444 15.9587C11.1336 16.7787 14.8664 16.7787 17.2656 15.9587L23.4 13.8333V18.6667C23.4 20.14 22.236 21.3333 20.8 21.3333H5.2C3.76402 21.3333 2.6 20.14 2.6 18.6667V13.8333Z" fill="white"/>
+        </svg>
+      </button>
+      <div class="nav-label main-label" id="mainLabel">Main</div>
+
+      <!-- Profile Button -->
+      <button class="nav-button profile-button" id="profileBtn">
+        <svg width="27" height="24" viewBox="0 0 27 24" fill="none">
+          <path class="nav-icon" d="M18.225 0C14.8698 0 12.15 2.68667 12.15 6C12.15 9.31333 14.8698 12 18.225 12C21.5802 12 24.3 9.31333 24.3 6C24.3 2.68667 21.5802 0 18.225 0ZM8.1 1.33333C5.11772 1.33333 2.7 3.72133 2.7 6.66667C2.7 9.612 5.11772 12 8.1 12C9.21969 12 10.2803 11.6627 11.1796 11.0413C11.7908 10.62 11.9443 9.77067 11.5171 9.16667C11.09 8.56267 10.272 8.45334 9.66087 8.87467C9.21146 9.18534 8.66187 9.33333 8.1 9.33333C6.60879 9.33333 5.4 8.14 5.4 6.66667C5.4 5.19333 6.60879 4 8.1 4C8.54037 4 8.94321 4.09599 9.32337 4.29199C9.98487 4.63199 10.8356 4.40268 11.1796 3.74935C11.5237 3.09735 11.2505 2.25598 10.5891 1.91732C9.82624 1.52532 8.97669 1.33333 8.1 1.33333ZM18.225 2.66667C20.0889 2.66667 21.6 4.15867 21.6 6C21.6 7.84133 20.0889 9.33333 18.225 9.33333C16.3611 9.33333 14.85 7.84133 14.85 6C14.85 4.15867 16.3611 2.66667 18.225 2.66667ZM4.13438 13.792C1.65834 14.8013 0 17.2747 0 20V22.6667C0 23.4027 0.604395 24 1.35 24H6.75C7.49561 24 8.1 23.4027 8.1 22.6667C8.1 21.9307 7.49561 21.3333 6.75 21.3333H2.7V20C2.7 18.5013 3.60004 17.1254 4.63455 16.52C5.60749 16.9254 6.63674 17.232 7.55204 17.308C8.29508 17.3707 8.96508 16.8173 9.02813 16.0827C9.09117 15.3493 8.55428 14.728 7.81137 14.6654C7.21872 14.616 6.57099 14.44 5.82188 14.1253C5.64098 14.0493 5.53594 13.9893 5.18913 13.8333C4.84906 13.68 4.47971 13.6507 4.13438 13.792ZM13.5844 13.792C11.1083 14.8013 9.45 17.2747 9.45 20V22.6667C9.45 23.4027 10.0544 24 10.8 24H25.65C26.3956 24 27 23.4027 27 22.6667V20C27 17.3387 25.3325 14.9253 22.8656 13.8747C22.5184 13.7267 22.1138 13.7227 21.7688 13.8747C20.5743 14.404 19.4106 14.6667 18.225 14.6667C17.0435 14.6667 15.8757 14.3893 14.6391 13.8333C14.2991 13.68 13.9297 13.6507 13.5844 13.792ZM14.1034 16.52C15.3789 16.9974 16.9167 17.3333 18.225 17.3333C19.523 17.3333 20.9972 17.02 22.2469 16.564C23.4654 17.2493 24.3 18.532 24.3 20V21.3333H12.15V20C12.15 18.4467 13.0355 17.1374 14.1034 16.52Z" fill="#C7C7CC"/>
+        </svg>
+      </button>
+      <div class="nav-label profile-label" id="profileLabel">Profile</div>
+    </div>
+  </div>
+
+  <script>
+    // Generate work data for multiple months (for graph)
+    function generateWorkData() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const currentMonth = now.getMonth(); // 0-based
+      
+      const allData = [];
+      
+      // Generate data for last 5 months (including current month)
+      const monthsToGenerate = [];
+      for (let i = 4; i >= 0; i--) {
+        const targetDate = new Date(year, currentMonth - i, 1);
+        monthsToGenerate.push({
+          year: targetDate.getFullYear(),
+          month: targetDate.getMonth()
+        });
+      }
+      
+      monthsToGenerate.forEach(({ year: y, month: m }) => {
+        const firstDay = new Date(y, m, 1);
+        const lastDay = new Date(y, m + 1, 0);
+        const isCurrentMonth = (y === year && m === currentMonth);
+        const maxDay = isCurrentMonth ? now.getDate() : lastDay.getDate();
+        
+        // Only generate data for recent 2 months (simulate user having data)
+        // This simulates a new user who only has November and December data
+        const monthsSinceAugust = (y - 2025) * 12 + m - 7; // August 2025 = month 7
+        const shouldGenerateData = monthsSinceAugust >= 3; // Only Oct(10), Nov(11), Dec(12) onwards
+        
+        if (!shouldGenerateData) {
+          return; // Skip this month - no data yet
+        }
+        
+        for (let day = 1; day <= maxDay; day++) {
+          const date = new Date(y, m, day);
+          const dayOfWeek = date.getDay();
+          
+          // Skip weekends
+          if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+            const dateStr = `${y}.${String(m + 1).padStart(2, '0')}.${String(day).padStart(2, '0')}`;
+            
+            // Generate sample work hours
+            const isShortDay = Math.random() < 0.1;
+            const totalHours = isShortDay ? '5H30M' : '8H';
+            const endTime = isShortDay ? '15:30' : '18:00';
+            
+            allData.push({
+              date: dateStr,
+              startTime: '9:00',
+              endTime: endTime,
+              totalHours: totalHours,
+              overtime: 0
+            });
+          }
+        }
+      });
+      
+      return allData;
+    }
+
+    // Filter current month data only (for table)
+    function filterCurrentMonthData(data) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1; // 1-based for comparison
+      const currentMonthKey = `${year}.${String(month).padStart(2, '0')}`;
+      
+      return data.filter(work => work.date.startsWith(currentMonthKey));
+    }
+
+    // All work data (for graph - includes multiple months)
+    const allWorkData = generateWorkData();
+    
+    // Current month data only (for table)
+    const currentMonthData = filterCurrentMonthData(allWorkData);
+
+    // Parse hours from string like "8H" or "5H30M"
+    function parseHours(hoursStr) {
+      // Handle formats like "8H" or "5H30M"
+      if (hoursStr.includes('H')) {
+        const parts = hoursStr.split('H');
+        const hours = parseFloat(parts[0]);
+        let minutes = 0;
+        if (parts[1] && parts[1].includes('M')) {
+          minutes = parseFloat(parts[1].replace('M', ''));
+        }
+        return hours + (minutes / 60);
+      }
+      return parseFloat(hoursStr);
+    }
+
+    // Calculate monthly stats
+    function calculateMonthlyStats(data) {
+      const stats = {};
+      data.forEach(work => {
+        const monthKey = work.date.substring(0, 7); // "2025.11" format
+        const hours = parseHours(work.totalHours);
+        stats[monthKey] = (stats[monthKey] || 0) + hours;
+      });
+      return stats;
+    }
+
+    // Generate monthly data
+    function generateMonthlyData(stats) {
+      const months = Object.keys(stats).sort();
+      return months.map(month => {
+        const totalHours = stats[month] || 0;
+        const hours = Math.floor(totalHours);
+        const minutes = Math.round((totalHours - hours) * 60);
+        
+        // Convert "2025.11" to "11월"
+        const monthNumber = month.split('.')[1];
+        const monthLabel = `${monthNumber}월`;
+        
+        return {
+          month: monthLabel,
+          totalMinutes: totalHours * 60,
+          displayHours: minutes > 0 ? `${hours}H${minutes}M` : `${hours}H`
+        };
+      });
+    }
+
+    // Render graph with animation
+    function renderGraph() {
+      const monthlyStats = calculateMonthlyStats(allWorkData);
+      const monthlyData = generateMonthlyData(monthlyStats);
+      const graphContainer = document.querySelector('.graph-container');
+      
+      const maxHeight = Math.max(...monthlyData.map(d => d.totalMinutes));
+      const totalBars = monthlyData.length;
+      const barWidth = 45;
+      const barGap = 16;
+      const totalWidth = totalBars * barWidth + (totalBars - 1) * barGap;
+      const startLeft = (327 - totalWidth) / 2;
+
+      monthlyData.forEach((data, index) => {
+        const barHeight = Math.round((data.totalMinutes / maxHeight) * 115);
+        const leftPosition = startLeft + (index * (barWidth + barGap));
+        
+        // Calculate animation delay from center
+        const centerIndex = Math.floor(totalBars / 2);
+        const distanceFromCenter = Math.abs(index - centerIndex);
+        const animationDelay = 100 + (distanceFromCenter * 100);
+
+        // Create bar wrapper
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bar-wrapper';
+        wrapper.style.left = leftPosition + 'px';
+
+        // Create bar
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.setProperty('--bar-height', barHeight + 'px');
+
+        // Create month label
+        const monthLabel = document.createElement('div');
+        monthLabel.className = 'month-label';
+        monthLabel.textContent = data.month;
+
+        // Create hours label
+        const hoursLabel = document.createElement('div');
+        hoursLabel.className = 'hours-label';
+        hoursLabel.style.bottom = (30 + barHeight + 5) + 'px';
+        hoursLabel.style.left = '23px';
+        hoursLabel.style.transform = 'translateX(-50%)';
+        hoursLabel.textContent = data.displayHours;
+
+        wrapper.appendChild(bar);
+        wrapper.appendChild(monthLabel);
+        if (data.totalMinutes > 0) {
+          wrapper.appendChild(hoursLabel);
+        }
+        graphContainer.appendChild(wrapper);
+
+        // Trigger bar animation
+        setTimeout(() => {
+          bar.classList.add('animate');
+        }, animationDelay);
+
+        // Show hours label after bar animation completes
+        if (data.totalMinutes > 0) {
+          setTimeout(() => {
+            hoursLabel.classList.add('show');
+          }, animationDelay + 800);
+        }
+      });
+    }
+
+    // Render table rows
+    function renderTable() {
+      const tableRows = document.getElementById('tableRows');
+      const tableMainBg = document.querySelector('.table-main-bg');
+      
+      currentMonthData.forEach(work => {
+        const row = document.createElement('div');
+        row.className = 'table-row';
+        row.innerHTML = `
+          <div class="table-cell cell-date">${work.date}</div>
+          <div class="table-cell cell-start">${work.startTime}</div>
+          <div class="table-cell cell-end">${work.endTime}</div>
+          <div class="table-cell cell-total">${work.totalHours}</div>
+          <div class="table-cell cell-overtime">${work.overtime}</div>
+        `;
+        tableRows.appendChild(row);
+      });
+      
+      // Update table height based on number of rows
+      const headerHeight = 50.317;
+      const rowHeight = 45;
+      const padding = 10;
+      const totalHeight = headerHeight + (currentMonthData.length * rowHeight) + padding;
+      
+      tableMainBg.style.height = totalHeight + 'px';
+    }
+
+    // Navigation handling
+    let activeNav = 'main';
+
+    const calendarBtn = document.getElementById('calendarBtn');
+    const mainBtn = document.getElementById('mainBtn');
+    const profileBtn = document.getElementById('profileBtn');
+    
+    const calendarLabel = document.getElementById('calendarLabel');
+    const mainLabel = document.getElementById('mainLabel');
+    const profileLabel = document.getElementById('profileLabel');
+
+    function updateNav(selected) {
+      activeNav = selected;
+      
+      // Update Calendar button
+      const calendarIcon = calendarBtn.querySelector('.nav-icon');
+      calendarIcon.setAttribute('fill', selected === 'calendar' ? '#010101' : '#C7C7CC');
+      calendarLabel.style.color = selected === 'calendar' ? '#010101' : '#c7c7cc';
+      
+      // Update Main button
+      mainBtn.style.backgroundColor = selected === 'main' ? '#010101' : '#5a5a5a';
+      mainLabel.style.color = selected === 'main' ? 'white' : '#c7c7cc';
+      
+      // Update Profile button
+      const profileIcon = profileBtn.querySelector('.nav-icon');
+      profileIcon.setAttribute('fill', selected === 'profile' ? '#010101' : '#C7C7CC');
+      profileLabel.style.color = selected === 'profile' ? '#010101' : '#c7c7cc';
+    }
+
+    // Event listeners
+    calendarBtn.addEventListener('click', () => updateNav('calendar'));
+    mainBtn.addEventListener('click', () => updateNav('main'));
+    profileBtn.addEventListener('click', () => updateNav('profile'));
+
+    // Update current date
+    function updateCurrentDate() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      const weekday = weekdays[now.getDay()];
+      
+      const dateElement = document.getElementById('currentDate');
+      dateElement.textContent = `${month}.${day} (${weekday})`;
+    }
+
+    // Initialize app
+    updateCurrentDate();
+    renderGraph();
+    renderTable();
+  </script>
+</body>
+</html>
